@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ParkSmart Nagpur</title>
+<style>
+  :root {
+    --bg: #f5f7f4;
+    --ink: #14211b;
+    --muted: #51625a;
+    --brand: #0b6b4f;
+    --brand-ink: #ffffff;
+    --line: #d8e0db;
+    --card: #ffffff;
+    --free: #1e9e5a;
+    --limited: #d9a21b;
+    --full: #cf3b3b;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1613;
+      --ink: #e8efeb;
+      --muted: #9db0a6;
+      --brand: #3ecf9b;
+      --brand-ink: #06231a;
+      --line: #25332c;
+      --card: #16201b;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.6;
+  }
+  a { color: inherit; text-decoration: none; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+
+  header { border-bottom: 1px solid var(--line); }
+  .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .logo { font-weight: 700; font-size: 1.2rem; }
+  .nav ul { display: flex; gap: 24px; list-style: none; }
+  .nav a:hover { color: var(--brand); }
+
+  .btn {
+    display: inline-block; padding: 12px 22px; border-radius: 8px;
+    background: var(--brand); color: var(--brand-ink); font-weight: 600;
+  }
+  .btn.alt { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+  .btn:focus-visible, a:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; }
+
+  .hero { padding: 80px 0 64px; display: grid; gap: 40px; grid-template-columns: 1.1fr 0.9fr; align-items: center; }
+  .hero h1 { font-size: clamp(2.2rem, 5vw, 3.4rem); line-height: 1.1; margin-bottom: 16px; }
+  .hero p { color: var(--muted); font-size: 1.1rem; max-width: 46ch; margin-bottom: 28px; }
+  .hero .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  .demo { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
+  .demo h3 { font-size: 1rem; margin-bottom: 12px; }
+  .zone { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+  .zone:first-of-type { border-top: 0; }
+  .zone small { color: var(--muted); display: block; }
+  .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
+  .demo .note { color: var(--muted); font-size: 0.8rem; margin-top: 10px; }
+
+  section { padding: 56px 0; border-top: 1px solid var(--line); }
+  section h2 { font-size: 1.7rem; margin-bottom: 8px; }
+  section .sub { color: var(--muted); margin-bottom: 32px; max-width: 60ch; }
+
+  .grid { display: grid; gap: 20px; grid-template-columns: repeat(3, 1fr); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 22px; }
+  .card h3 { margin-bottom: 6px; }
+  .card p { color: var(--muted); }
+
+  ol.steps { list-style: none; display: grid; gap: 16px; counter-reset: s; max-width: 640px; }
+  ol.steps li { counter-increment: s; padding-left: 44px; position: relative; }
+  ol.steps li::before {
+    content: counter(s); position: absolute; left: 0; top: 0;
+    width: 30px; height: 30px; border-radius: 50%;
+    background: var(--brand); color: var(--brand-ink);
+    display: grid; place-items: center; font-weight: 700; font-size: 0.9rem;
+  }
+  ol.steps strong { display: block; }
+  ol.steps span { color: var(--muted); }
+
+  .cta { text-align: center; }
+  .cta p { color: var(--muted); margin: 0 auto 24px; max-width: 50ch; }
+
+  footer { border-top: 1px solid var(--line); padding: 24px 0; color: var(--muted); font-size: 0.9rem; }
+
+  @media (max-width: 760px) {
+    .hero { grid-template-columns: 1fr; padding-top: 48px; }
+    .grid { grid-template-columns: 1fr; }
+    .nav ul { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a href="#" class="logo">ParkSmart</a>
+    <nav>
+      <ul>
+        <li><a href="#features">Features</a></li>
+        <li><a href="#how">How it works</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ul>
+    </nav>
+    <a href="#contact" class="btn">Get started</a>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <h1>Find parking before parking finds you.</h1>
+      <p>Search your destination in Nagpur, see verified side-lane parking nearby, check live availability, and navigate straight to the entrance with Google Maps.</p>
+      <div class="actions">
+        <a href="#contact" class="btn">Find parking</a>
+        <a href="#how" class="btn alt">How it works</a>
+      </div>
+    </div>
+
+    <div class="demo" aria-label="Sample availability">
+      <h3>Parking near Sitabuldi (sample)</h3>
+      <div class="zone">
+        <div><span class="dot" style="background:var(--free)"></span><strong>Zone A</strong><small>Car · Verified</small></div>
+        <span>8 / 15 free</span>
+      </div>
+      <div class="zone">
+        <div><span class="dot" style="background:var(--limited)"></span><strong>Zone B</strong><small>Two-wheeler · Verified</small></div>
+        <span>2 / 20 free</span>
+      </div>
+      <div class="zone">
+        <div><span class="dot" style="background:var(--full)"></span><strong>Zone C</strong><small>Car · Verified</small></div>
+        <span>Full</span>
+      </div>
+      <p class="note">Sample data for illustration only.</p>
+    </div>
+  </div>
+
+  <section id="features">
+    <div class="wrap">
+      <h2>Built for drivers, attendants and city teams</h2>
+      <p class="sub">Three simple interfaces that work together, with no app install needed for drivers.</p>
+      <div class="grid">
+        <div class="card">
+          <h3>Driver</h3>
+          <p>Search a destination, see nearby verified parking and open Google Maps at the exact entrance.</p>
+        </div>
+        <div class="card">
+          <h3>Attendant</h3>
+          <p>Mark vehicles entering and leaving from any low-cost Android phone. Occupancy updates instantly.</p>
+        </div>
+        <div class="card">
+          <h3>Admin</h3>
+          <p>Approve zones, monitor occupancy and compare main-road parking before and after launch.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <h2>How it works</h2>
+      <p class="sub">From search to parked in four steps.</p>
+      <ol class="steps">
+        <li><strong>Search your destination</strong><span>A shop, restaurant, building or landmark.</span></li>
+        <li><strong>See verified parking nearby</strong><span>Only zones approved by the authorities appear.</span></li>
+        <li><strong>Check availability</strong><span>Green, yellow or red, with a note on how recently it was updated.</span></li>
+        <li><strong>Navigate to the entrance</strong><span>Google Maps opens with directions to the parking entry point.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="contact" class="cta">
+    <div class="wrap">
+      <h2>Bring ParkSmart to your area</h2>
+      <p>We're piloting in the Sitabuldi area of Nagpur. Get in touch to join the pilot.</p>
+      <a href="mailto:hello@example.com" class="btn">Contact us</a>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">© 2026 ParkSmart Nagpur. All rights reserved.</div>
+</footer>
+
+</body>
+</html>
