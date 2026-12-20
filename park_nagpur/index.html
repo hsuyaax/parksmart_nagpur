@@ -1,0 +1,2841 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>parksmart nagpur // ps-01 · sitabuldi pilot</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      /* industrial anodized palette */
+      --bg-canvas: #F2F1EC;
+      --bg-panel: #EAE8E1;
+      --bg-surface: #FFFFFF;
+      --bg-header: #141414;
+      --bg-lcd: #161614;
+      --bg-lcd-bar: #1F1F1C;
+
+      --border-grid: #D0CEC5;
+      --border-hairline: 1px solid #D0CEC5;
+      --border-strong: 1px solid #141414;
+
+      --ink-primary: #141414;
+      --ink-muted: #595750;
+      --ink-inverse: #F2F1EC;
+      --ink-inverse-muted: #9E9C93;
+
+      /* hardware signal states */
+      --signal-orange: #FF4D00;
+      --state-open: #0D6E59;
+      --state-open-bg: #DDEEE9;
+      --state-few: #C84B00;
+      --state-few-bg: #FCEADE;
+      --state-full: #C6281C;
+      --state-full-bg: #FADDDD;
+      --state-blocked: #8F1D14;
+      --state-est: #595750;
+
+      /* industrial typography */
+      --font-ui: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', ui-monospace, monospace;
+
+      --radius: 2px;
+      --header-height: 52px;
+    }
+
+    html, body {
+      min-height: 100%;
+      font-family: var(--font-ui);
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: clip;
+    }
+
+    .mono, .kpi-value, .lane-id, .badge, .dwell-chip, .coords, .lcd-text {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    #app {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      background: var(--bg-canvas);
+    }
+
+    /* ================= FULL-BLEED DARK HARDWARE HEADER ================= */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      width: 100%;
+      background: var(--bg-header);
+      color: var(--ink-inverse);
+      border-bottom: 1px solid #2A2A27;
+    }
+
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      min-height: var(--header-height);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px;
+      gap: 12px;
+      flex-wrap: nowrap;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink-inverse);
+      text-decoration: none;
+    }
+
+    .brand-icon {
+      width: 22px;
+      height: 22px;
+      stroke: var(--ink-inverse);
+      stroke-width: 1.25;
+      fill: none;
+      flex-shrink: 0;
+    }
+
+    .brand {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 0.85rem;
+      letter-spacing: 0.02em;
+      color: var(--ink-inverse);
+      white-space: nowrap;
+    }
+
+    .brand-sep {
+      color: var(--signal-orange);
+      font-weight: 700;
+    }
+
+    .brand-pill {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      font-weight: 500;
+      color: var(--ink-inverse-muted);
+      border: 1px solid #383833;
+      padding: 2px 7px;
+      border-radius: var(--radius);
+      white-space: nowrap;
+      letter-spacing: 0.05em;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .brand-led {
+      width: 5px;
+      height: 5px;
+      background: var(--signal-orange);
+      display: inline-block;
+    }
+
+    .header-center {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid #33332F;
+      background: #1B1B19;
+      border-radius: var(--radius);
+      overflow-x: auto;
+      flex-shrink: 1;
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      border-right: 1px solid #33332F;
+      padding: 7px 14px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      color: var(--ink-inverse-muted);
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .tab-btn:last-child { border-right: none; }
+
+    .tab-btn svg {
+      width: 13px;
+      height: 13px;
+      stroke: currentColor;
+      stroke-width: 1.25;
+      fill: none;
+      flex-shrink: 0;
+    }
+
+    .tab-btn:hover {
+      color: var(--ink-inverse);
+      background: #242421;
+    }
+
+    .tab-btn.active {
+      background: var(--ink-inverse);
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .lang-switch {
+      display: flex;
+      border: 1px solid #33332F;
+      background: #1B1B19;
+      border-radius: var(--radius);
+    }
+
+    .lang-btn {
+      background: transparent;
+      border: none;
+      border-right: 1px solid #33332F;
+      padding: 4px 8px;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--ink-inverse-muted);
+      cursor: pointer;
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .lang-btn:last-child { border-right: none; }
+
+    .lang-btn.active {
+      background: var(--signal-orange);
+      color: #FFFFFF;
+    }
+
+    .btn-header {
+      background: transparent;
+      border: 1px solid #4A4A44;
+      color: var(--ink-inverse);
+      padding: 5px 10px;
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .btn-header svg {
+      width: 12px;
+      height: 12px;
+      stroke: currentColor;
+      stroke-width: 1.25;
+      fill: none;
+    }
+
+    .btn-header:hover {
+      background: #262623;
+      border-color: var(--ink-inverse);
+    }
+
+    .btn-header-ghost {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--ink-inverse-muted);
+      padding: 5px 8px;
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.12s, border-color 0.12s;
+    }
+
+    .btn-header-ghost:hover {
+      color: var(--ink-inverse);
+      border-color: #383833;
+    }
+
+    @media (max-width: 1024px) {
+      .brand-pill { display: none; }
+      .header-inner {
+        flex-wrap: wrap;
+        padding: 8px 12px;
+        row-gap: 8px;
+      }
+      .header-center {
+        order: 3;
+        width: 100%;
+      }
+      .header-center .tab-btn {
+        flex: 1;
+        justify-content: center;
+        padding: 8px 8px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .header-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .btn-header, .btn-header-ghost { padding: 5px 7px; }
+    }
+
+    /* ================= SHARED BUTTONS & LAYOUT ================= */
+    .btn-outline {
+      background: var(--bg-surface);
+      border: var(--border-strong);
+      padding: 6px 12px;
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+      color: var(--ink-primary);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.1s, color 0.1s;
+    }
+
+    .btn-outline:hover {
+      background: var(--ink-primary);
+      color: var(--ink-inverse);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: var(--border-hairline);
+      padding: 4px 10px;
+      font-size: 0.68rem;
+      font-family: var(--font-mono);
+      color: var(--ink-muted);
+      cursor: pointer;
+      border-radius: var(--radius);
+      transition: border-color 0.12s, color 0.12s, background 0.12s;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--ink-primary);
+      color: var(--ink-primary);
+      background: var(--bg-surface);
+    }
+
+    .tab-pane {
+      display: none;
+      flex: 1;
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 16px 32px;
+      gap: 20px;
+    }
+
+    .tab-pane.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .unit-strip {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--ink-primary);
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .unit-strip strong {
+      color: var(--ink-primary);
+      font-weight: 600;
+    }
+
+    .unit-code {
+      color: var(--signal-orange);
+      font-weight: 600;
+      margin-right: 6px;
+    }
+
+    /* ================= DRIVER VIEW ================= */
+    .driver-grid {
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 960px) {
+      .driver-grid { grid-template-columns: 1fr; }
+    }
+
+    .map-panel {
+      background: var(--bg-surface);
+      border: var(--border-strong);
+      border-radius: var(--radius);
+      overflow: hidden;
+      position: relative;
+      min-height: 460px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 1025px) {
+      .map-panel {
+        position: sticky;
+        top: 68px;
+      }
+    }
+
+    .map-controls {
+      display: flex;
+      gap: 4px;
+      padding: 8px 10px;
+      background: var(--bg-panel);
+      border-bottom: var(--border-strong);
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .filter-pill {
+      background: var(--bg-surface);
+      border: var(--border-hairline);
+      padding: 4px 10px;
+      border-radius: var(--radius);
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--ink-muted);
+      cursor: pointer;
+      font-family: var(--font-mono);
+      letter-spacing: 0.02em;
+      transition: background 0.1s, color 0.1s, border-color 0.1s;
+    }
+
+    .filter-pill:hover {
+      border-color: var(--ink-primary);
+      color: var(--ink-primary);
+    }
+
+    .filter-pill.active {
+      background: var(--ink-primary);
+      color: var(--ink-inverse);
+      border-color: var(--ink-primary);
+    }
+
+    .map-view-toggle {
+      margin-left: auto;
+      display: flex;
+      border: var(--border-hairline);
+      background: var(--bg-surface);
+    }
+
+    .map-view-toggle .filter-pill {
+      border: none;
+      border-right: var(--border-hairline);
+      border-radius: 0;
+    }
+
+    .map-view-toggle .filter-pill:last-child { border-right: none; }
+
+    .map-container {
+      flex: 1;
+      min-height: 390px;
+      position: relative;
+      background: var(--bg-panel);
+    }
+
+    #leaflet-map {
+      width: 100%;
+      height: 100%;
+      min-height: 390px;
+      background: #E8E6DF;
+    }
+
+    /* industrial monochrome blueprint filter strictly on map tiles */
+    #leaflet-map .leaflet-tile-pane {
+      filter: grayscale(100%) contrast(1.06) brightness(0.98);
+    }
+
+    .leaflet-control-zoom {
+      border: var(--border-strong) !important;
+      border-radius: var(--radius) !important;
+      box-shadow: none !important;
+    }
+
+    .leaflet-control-zoom a {
+      background: var(--bg-surface) !important;
+      color: var(--ink-primary) !important;
+      border-bottom: var(--border-hairline) !important;
+      font-family: var(--font-mono) !important;
+      border-radius: 0 !important;
+    }
+
+    .leaflet-control-zoom a:last-child { border-bottom: none !important; }
+
+    .leaflet-control-zoom a:hover {
+      background: var(--ink-primary) !important;
+      color: var(--ink-inverse) !important;
+    }
+
+    .leaflet-tooltip {
+      background: var(--bg-header) !important;
+      color: var(--ink-inverse) !important;
+      border: 1px solid var(--bg-header) !important;
+      border-radius: var(--radius) !important;
+      font-family: var(--font-mono) !important;
+      font-size: 0.65rem !important;
+      box-shadow: none !important;
+      padding: 3px 7px !important;
+    }
+
+    .leaflet-tooltip-top::before { border-top-color: var(--bg-header) !important; }
+
+    .map-coord-tag {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      z-index: 450;
+      pointer-events: none;
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.04em;
+      color: var(--ink-primary);
+      background: rgba(242, 241, 236, 0.9);
+      border: var(--border-hairline);
+      padding: 2px 6px;
+    }
+
+    #schematic-map {
+      display: none;
+      width: 100%;
+      height: 100%;
+      min-height: 390px;
+      background-color: #F4F3EE;
+      background-image:
+        linear-gradient(to right, rgba(20, 20, 20, 0.05) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(20, 20, 20, 0.05) 1px, transparent 1px);
+      background-size: 20px 20px;
+      padding: 12px;
+    }
+
+    #schematic-map.active { display: flex; align-items: center; justify-content: center; }
+
+    .schematic-svg { width: 100%; height: 100%; min-height: 340px; display: block; }
+
+    .map-note {
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      color: var(--ink-muted);
+      background: var(--bg-panel);
+      border-top: var(--border-hairline);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      letter-spacing: 0.01em;
+    }
+
+    .map-note svg {
+      width: 13px;
+      height: 13px;
+      stroke: var(--state-full);
+      stroke-width: 1.25;
+      fill: none;
+      flex-shrink: 0;
+    }
+
+    /* lane spec cards */
+    .lane-list-panel {
+      display: flex;
+      flex-direction: column;
+      border: var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--bg-surface);
+      overflow: hidden;
+    }
+
+    .lane-card {
+      background: var(--bg-surface);
+      border-bottom: var(--border-hairline);
+      border-left: 3px solid transparent;
+      padding: 12px 14px;
+      transition: background 0.1s, border-left-color 0.1s;
+      cursor: pointer;
+    }
+
+    .lane-card:last-child { border-bottom: none; }
+
+    .lane-card:hover { background: #FAF9F6; }
+
+    .lane-card.highlighted {
+      background: #F6F5F0;
+      border-left-color: var(--signal-orange);
+    }
+
+    .lane-card-top {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+      margin-bottom: 7px;
+    }
+
+    .lane-id {
+      font-weight: 700;
+      font-size: 0.72rem;
+      background: var(--ink-primary);
+      color: var(--ink-inverse);
+      padding: 2px 6px;
+      border-radius: var(--radius);
+      letter-spacing: 0.04em;
+    }
+
+    .badge {
+      font-size: 0.6rem;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: var(--radius);
+      border: var(--border-hairline);
+      background: var(--bg-panel);
+      color: var(--ink-muted);
+      white-space: nowrap;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-legal {
+      background: transparent;
+      border-color: var(--state-open);
+      color: var(--state-open);
+    }
+
+    .badge-live {
+      background: var(--state-open-bg);
+      border-color: var(--state-open);
+      color: var(--state-open);
+    }
+
+    .badge-aging {
+      background: var(--state-few-bg);
+      border-color: var(--state-few);
+      color: var(--state-few);
+    }
+
+    .badge-est {
+      background: transparent;
+      border: 1px dashed var(--ink-muted);
+      color: var(--ink-muted);
+    }
+
+    .badge-open {
+      background: var(--state-open);
+      border-color: var(--state-open);
+      color: #FFFFFF;
+    }
+
+    .badge-few {
+      background: var(--state-few);
+      border-color: var(--state-few);
+      color: #FFFFFF;
+    }
+
+    .badge-full {
+      background: var(--state-full);
+      border-color: var(--state-full);
+      color: #FFFFFF;
+    }
+
+    .badge-blocked {
+      background: var(--ink-primary);
+      border-color: var(--ink-primary);
+      color: #FFFFFF;
+    }
+
+    .lane-name {
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--ink-primary);
+      line-height: 1.35;
+      margin-bottom: 8px;
+    }
+
+    .lane-stats {
+      display: flex;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-muted);
+      margin-bottom: 10px;
+      padding: 6px 0;
+      border-top: 1px dashed var(--border-grid);
+      border-bottom: 1px dashed var(--border-grid);
+      flex-wrap: wrap;
+    }
+
+    .lane-stats span strong {
+      color: var(--ink-primary);
+      font-weight: 700;
+    }
+
+    .lane-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .btn-navigate {
+      background: var(--ink-primary);
+      color: var(--ink-inverse);
+      border: var(--border-strong);
+      padding: 6px 12px;
+      border-radius: var(--radius);
+      font-size: 0.68rem;
+      font-weight: 500;
+      font-family: var(--font-mono);
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.1s;
+    }
+
+    .btn-navigate:hover { background: var(--signal-orange); border-color: var(--signal-orange); }
+
+    .btn-checkin {
+      background: var(--bg-panel);
+      border: var(--border-hairline);
+      padding: 6px 10px;
+      border-radius: var(--radius);
+      font-size: 0.68rem;
+      font-weight: 500;
+      font-family: var(--font-mono);
+      color: var(--ink-primary);
+      cursor: pointer;
+      transition: border-color 0.1s, background 0.1s;
+    }
+
+    .btn-checkin:hover {
+      border-color: var(--ink-primary);
+      background: var(--bg-surface);
+    }
+
+    /* ================= HARDWARE LCD BOT TERMINAL ================= */
+    .whatsapp-card {
+      background: var(--bg-lcd);
+      border: var(--border-strong);
+      border-radius: var(--radius);
+      color: var(--ink-inverse);
+      overflow: hidden;
+    }
+
+    .whatsapp-header {
+      padding: 9px 14px;
+      background: var(--bg-lcd-bar);
+      border-bottom: 1px solid #2E2E2A;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--ink-inverse);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .whatsapp-header-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .whatsapp-header svg {
+      width: 14px;
+      height: 14px;
+      stroke: var(--signal-orange);
+      stroke-width: 1.25;
+      fill: none;
+    }
+
+    .whatsapp-header-tag {
+      font-size: 0.6rem;
+      color: var(--ink-inverse-muted);
+      border: 1px solid #383833;
+      padding: 1px 6px;
+    }
+
+    .whatsapp-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quick-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .quick-btn {
+      background: #232320;
+      border: 1px solid #3E3E38;
+      padding: 5px 10px;
+      border-radius: var(--radius);
+      font-size: 0.68rem;
+      font-family: var(--font-mono);
+      font-weight: 500;
+      color: var(--ink-inverse);
+      cursor: pointer;
+      transition: background 0.1s, border-color 0.1s;
+    }
+
+    .quick-btn:hover {
+      background: #2F2F2B;
+      border-color: var(--signal-orange);
+    }
+
+    .bot-input-row {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+    }
+
+    .bot-prompt-wrap {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      background: #0E0E0C;
+      border: 1px solid #383833;
+      border-radius: var(--radius);
+      padding-left: 10px;
+    }
+
+    .bot-prompt-wrap:focus-within { border-color: var(--signal-orange); }
+
+    .bot-caret {
+      font-family: var(--font-mono);
+      color: var(--signal-orange);
+      font-weight: 700;
+      font-size: 0.78rem;
+      margin-right: 6px;
+    }
+
+    .bot-input {
+      flex: 1;
+      padding: 8px 10px 8px 0;
+      border: none;
+      outline: none;
+      font-size: 0.75rem;
+      font-family: var(--font-mono);
+      background: transparent;
+      color: var(--ink-inverse);
+    }
+
+    .bot-input::placeholder { color: #75736B; }
+
+    .bot-send {
+      background: var(--signal-orange);
+      color: #FFFFFF;
+      border: none;
+      padding: 8px 16px;
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: opacity 0.1s;
+    }
+
+    .bot-send:hover { opacity: 0.9; }
+
+    .bot-reply {
+      background: #0E0E0C;
+      border: 1px solid #2C2C28;
+      border-radius: var(--radius);
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      line-height: 1.55;
+      color: #D9D7CE;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 200px;
+      overflow-y: auto;
+    }
+
+    .bot-reply a {
+      color: #62E3BD;
+      text-decoration: underline;
+    }
+
+    .bot-footer {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      color: #8A887E;
+      text-align: center;
+      padding-top: 8px;
+      border-top: 1px solid #2A2A27;
+      letter-spacing: 0.02em;
+    }
+
+    /* ================= ATTENDANT CONSOLE (SAMPLER PAD LAYOUT) ================= */
+    .attendant-grid {
+      display: grid;
+      grid-template-columns: 1fr 360px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      .attendant-grid { grid-template-columns: 1fr; }
+    }
+
+    .ops-panel {
+      background: var(--bg-surface);
+      border: var(--border-strong);
+      border-radius: var(--radius);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .zone-picker {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      letter-spacing: 0.05em;
+      text-transform: lowercase;
+    }
+
+    .zone-select {
+      padding: 9px 10px;
+      border: var(--border-strong);
+      border-radius: var(--radius);
+      font-size: 0.78rem;
+      font-family: var(--font-mono);
+      background: var(--bg-canvas);
+      color: var(--ink-primary);
+      width: 100%;
+    }
+
+    .zone-meta {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--ink-muted);
+    }
+
+    /* Hardware drum-pad status buttons */
+    .status-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .status-btn {
+      position: relative;
+      min-height: 92px;
+      border: 1px solid var(--ink-primary);
+      border-radius: var(--radius);
+      background: var(--bg-panel);
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 10px 12px;
+      color: var(--ink-primary);
+      transition: background 0.1s, border-color 0.1s, transform 0.06s;
+    }
+
+    .status-btn:hover { background: var(--bg-surface); }
+    .status-btn:active { transform: translateY(1px); }
+
+    .pad-top {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.6rem;
+      color: var(--ink-muted);
+    }
+
+    .pad-led {
+      width: 18px;
+      height: 4px;
+      background: #C4C2B9;
+      display: inline-block;
+    }
+
+    .status-btn.active-open {
+      background: var(--state-open-bg);
+      border-color: var(--state-open);
+      border-width: 2px;
+      color: var(--state-open);
+    }
+    .status-btn.active-open .pad-led { background: var(--state-open); }
+    .status-btn.active-open .pad-top { color: var(--state-open); }
+
+    .status-btn.active-few {
+      background: var(--state-few-bg);
+      border-color: var(--state-few);
+      border-width: 2px;
+      color: var(--state-few);
+    }
+    .status-btn.active-few .pad-led { background: var(--state-few); }
+    .status-btn.active-few .pad-top { color: var(--state-few); }
+
+    .status-btn.active-full {
+      background: var(--state-full-bg);
+      border-color: var(--state-full);
+      border-width: 2px;
+      color: var(--state-full);
+    }
+    .status-btn.active-full .pad-led { background: var(--state-full); }
+    .status-btn.active-full .pad-top { color: var(--state-full); }
+
+    .override-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: -6px;
+    }
+
+    .qr-panel {
+      background: var(--bg-canvas);
+      border: var(--border-hairline);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .qr-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    @media (max-width: 560px) {
+      .qr-buttons { grid-template-columns: 1fr 1fr; }
+    }
+
+    .qr-btn {
+      padding: 11px 10px;
+      border: var(--border-strong);
+      border-radius: var(--radius);
+      background: var(--bg-surface);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--ink-primary);
+      transition: background 0.1s, color 0.1s, transform 0.06s;
+    }
+
+    .qr-btn:hover {
+      background: var(--ink-primary);
+      color: var(--ink-inverse);
+    }
+
+    .qr-btn:active { transform: translateY(1px); }
+
+    .dwell-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .dwell-chip {
+      font-size: 0.63rem;
+      background: var(--bg-surface);
+      border: 1px dashed var(--border-grid);
+      padding: 3px 8px;
+      border-radius: var(--radius);
+      color: var(--ink-muted);
+    }
+
+    .protection-panel {
+      background: var(--bg-canvas);
+      border: 1px solid var(--state-full);
+      border-radius: var(--radius);
+      padding: 14px;
+    }
+
+    .protection-toggle {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--state-full);
+      border-radius: var(--radius);
+      background: var(--bg-surface);
+      color: var(--state-full);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background 0.12s, color 0.12s;
+    }
+
+    .protection-toggle:hover { background: var(--state-full-bg); }
+
+    .protection-toggle.active {
+      background: var(--state-full);
+      color: #FFFFFF;
+    }
+
+    .radio-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--border-grid);
+    }
+
+    .radio-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--ink-primary);
+      cursor: pointer;
+    }
+
+    .radio-label input { accent-color: var(--state-full); }
+
+    #block-status {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--state-full);
+      margin-top: 8px;
+      font-weight: 600;
+    }
+
+    /* dark LCD transport bar */
+    .time-travel {
+      background: var(--bg-lcd);
+      color: var(--ink-inverse);
+      border: var(--border-strong);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+
+    .time-travel-label {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: #D9D7CE;
+      margin-bottom: 10px;
+    }
+
+    .time-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .time-btn {
+      padding: 7px 14px;
+      border: 1px solid #4A4A44;
+      border-radius: var(--radius);
+      background: #232320;
+      color: var(--ink-inverse);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: border-color 0.1s, background 0.1s;
+    }
+
+    .time-btn:hover {
+      background: #2F2F2B;
+      border-color: var(--signal-orange);
+    }
+
+    .mutation-log-panel {
+      background: var(--bg-surface);
+      border: var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px;
+      max-height: 520px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .log-header {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--ink-primary);
+      padding-bottom: 8px;
+      border-bottom: var(--border-strong);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .log-feed {
+      flex: 1;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      line-height: 1.75;
+      color: var(--ink-muted);
+      max-height: 440px;
+    }
+
+    .log-entry {
+      padding: 4px 0;
+      border-bottom: 1px dashed var(--border-grid);
+    }
+
+    .log-time { color: var(--ink-muted); margin-right: 6px; }
+    .log-lane { font-weight: 700; color: var(--ink-primary); margin-right: 6px; }
+    .log-action { color: var(--ink-primary); }
+
+    /* ================= NMC OPS (SPEC SHEET DASHBOARD) ================= */
+    .nmc-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border: var(--border-strong);
+      background: var(--bg-surface);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    @media (max-width: 860px) {
+      .kpi-row { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 500px) {
+      .kpi-row { grid-template-columns: 1fr; }
+    }
+
+    .kpi-card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border-right: var(--border-hairline);
+      border-bottom: var(--border-hairline);
+    }
+
+    .kpi-card:last-child { border-right: none; }
+
+    @media (min-width: 861px) {
+      .kpi-card { border-bottom: none; }
+    }
+
+    .kpi-index {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      color: var(--signal-orange);
+      font-weight: 600;
+    }
+
+    .kpi-label {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      color: var(--ink-muted);
+      line-height: 1.35;
+    }
+
+    .kpi-value {
+      font-size: 1.85rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+    }
+
+    .kpi-delta {
+      font-size: 0.65rem;
+      color: var(--ink-muted);
+      font-family: var(--font-mono);
+    }
+
+    .charts-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 860px) {
+      .charts-row { grid-template-columns: 1fr; }
+    }
+
+    .chart-card {
+      background: var(--bg-surface);
+      border: var(--border-strong);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .chart-title {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: var(--border-hairline);
+      color: var(--ink-primary);
+    }
+
+    .chart-svg { width: 100%; height: auto; display: block; }
+
+    .exceptions-panel {
+      background: var(--bg-surface);
+      border: var(--border-strong);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    .exceptions-title {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      padding-bottom: 8px;
+      border-bottom: var(--border-hairline);
+      margin-bottom: 8px;
+    }
+
+    .exception-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0;
+      border-bottom: 1px dashed var(--border-grid);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+    }
+
+    .exception-item:last-child { border-bottom: none; }
+
+    .exception-tag {
+      font-family: var(--font-mono);
+      font-size: 0.6rem;
+      padding: 2px 6px;
+      border-radius: var(--radius);
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+
+    .transparency-footer {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      color: var(--ink-muted);
+      text-align: center;
+      padding: 14px 12px;
+      border-top: var(--border-hairline);
+      line-height: 1.5;
+    }
+
+    /* ================= STREET SIGN MODAL ================= */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 20, 20, 0.7);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-overlay.active { display: flex; }
+
+    .modal-content {
+      background: var(--bg-canvas);
+      border: var(--border-strong);
+      border-radius: var(--radius);
+      padding: 20px;
+      max-width: 390px;
+      width: 100%;
+      position: relative;
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      background: transparent;
+      border: none;
+      font-family: var(--font-mono);
+      font-size: 1.15rem;
+      cursor: pointer;
+      color: var(--ink-primary);
+      padding: 2px 6px;
+    }
+
+    .signboard-preview {
+      width: 320px;
+      height: 480px;
+      margin: 6px auto 0;
+      border: 2px solid #141414;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      background: #FFFFFF;
+      font-family: var(--font-ui);
+    }
+
+    .sign-top {
+      background: #C6281C;
+      color: #FFFFFF;
+      padding: 14px 12px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+    }
+
+    .sign-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .sign-arrow { font-size: 1.35rem; font-weight: 700; color: #141414; letter-spacing: -0.02em; }
+    .sign-main { font-family: var(--font-mono); font-size: 0.92rem; font-weight: 700; color: #141414; }
+
+    .sign-qr {
+      width: 156px;
+      height: 156px;
+      border: 2px solid #141414;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: #FFFFFF;
+    }
+
+    .sign-qr img { width: 100%; height: 100%; object-fit: contain; }
+
+    .sign-url {
+      font-family: var(--font-mono);
+      font-size: 0.62rem;
+      color: #595750;
+      word-break: break-all;
+    }
+
+    .sign-bilingual { font-size: 0.68rem; color: #141414; line-height: 1.4; }
+    .sign-wa { font-family: var(--font-mono); font-size: 0.68rem; font-weight: 700; color: #0D6E59; }
+
+    .sign-footer {
+      background: #141414;
+      padding: 8px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.04em;
+      color: #F2F1EC;
+    }
+
+    /* ================= HARDWARE TOAST ================= */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--bg-header);
+      color: var(--ink-inverse);
+      border: 1px solid #33332F;
+      padding: 9px 16px;
+      border-radius: var(--radius);
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      z-index: 3000;
+      opacity: 0;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #toast::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      background: var(--signal-orange);
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    @media print {
+      body * { visibility: hidden; }
+      #signboard-modal, #signboard-modal * { visibility: visible; }
+      #signboard-modal {
+        position: fixed;
+        inset: 0;
+        background: #FFFFFF;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+      }
+      #signboard-modal .modal-content {
+        max-width: none;
+        max-height: none;
+        overflow: visible;
+        padding: 0;
+        border: none;
+        background: transparent;
+      }
+      .modal-close, .print-btn { display: none !important; }
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #B8B6AC; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header class="app-header">
+      <div class="header-inner">
+        <div class="header-left">
+          <div class="brand-mark">
+            <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="2.5" y="2.5" width="19" height="19"/>
+              <path d="M9 17V7h4.5a3 3 0 0 1 0 6H9"/>
+              <line x1="15" y1="17" x2="18.5" y2="17"/>
+            </svg>
+            <span class="brand">parksmart<span class="brand-sep">//</span>nagpur</span>
+          </div>
+          <span class="brand-pill"><span class="brand-led"></span>ps-01 · sitabuldi · sim</span>
+        </div>
+
+        <nav class="header-center" aria-label="views">
+          <button class="tab-btn active" data-tab="driver" id="tab-driver">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+            <span class="tab-label">driver</span>
+          </button>
+          <button class="tab-btn" data-tab="attendant" id="tab-attendant">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+            <span class="tab-label">attendant</span>
+          </button>
+          <button class="tab-btn" data-tab="nmc" id="tab-nmc">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 18 12 15 20 9 4 6 12 2 12"/></svg>
+            <span class="tab-label">nmc ops</span>
+          </button>
+        </nav>
+
+        <div class="header-right">
+          <div class="lang-switch" role="group" aria-label="language">
+            <button class="lang-btn active" data-lang="en">en</button>
+            <button class="lang-btn" data-lang="mr">मराठी</button>
+            <button class="lang-btn" data-lang="hi">हिंदी</button>
+          </div>
+          <button class="btn-header" id="btn-street-sign">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="14"/><line x1="12" y1="17" x2="12" y2="21"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="13" y2="12"/></svg>
+            <span>street sign</span>
+          </button>
+          <button class="btn-header-ghost" id="btn-reset">reset</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ================= TAB 01: DRIVER ================= -->
+    <section class="tab-pane active" id="pane-driver">
+      <div class="unit-strip">
+        <div><span class="unit-code">01</span><strong>corridor diversion map</strong> · sitabuldi main rd → side lanes</div>
+        <div>zones: <strong>08</strong> · status: <strong>client-side sim</strong></div>
+      </div>
+
+      <div class="driver-grid">
+        <div class="map-panel">
+          <div class="map-controls">
+            <button class="filter-pill active" data-filter="all">all</button>
+            <button class="filter-pill" data-filter="2W">2-wheeler</button>
+            <button class="filter-pill" data-filter="4W">4-wheeler</button>
+            <button class="filter-pill" data-filter="open">open now</button>
+            <div class="map-view-toggle">
+              <button class="filter-pill active" id="btn-live-map">live map</button>
+              <button class="filter-pill" id="btn-schematic-map">schematic</button>
+            </div>
+          </div>
+          <div class="map-container">
+            <div id="leaflet-map"></div>
+            <div class="map-coord-tag">21.1460°n · 79.0882°e</div>
+            <div id="schematic-map">
+              <svg class="schematic-svg" viewBox="0 0 600 340" xmlns="http://www.w3.org/2000/svg">
+                <!-- technical registration crosshairs -->
+                <g stroke="#141414" stroke-width="0.75" opacity="0.45">
+                  <line x1="16" y1="22" x2="28" y2="22"/><line x1="22" y1="16" x2="22" y2="28"/>
+                  <line x1="572" y1="22" x2="584" y2="22"/><line x1="578" y1="16" x2="578" y2="28"/>
+                  <line x1="16" y1="318" x2="28" y2="318"/><line x1="22" y1="312" x2="22" y2="324"/>
+                  <line x1="572" y1="318" x2="584" y2="318"/><line x1="578" y1="312" x2="578" y2="324"/>
+                </g>
+                <text x="34" y="25" font-size="8" fill="#595750" font-family="JetBrains Mono">fig.01 // sitabuldi side-lane topology</text>
+                <text x="566" y="321" text-anchor="end" font-size="7.5" fill="#595750" font-family="JetBrains Mono">n ↑ · nts</text>
+
+                <!-- main road corridor -->
+                <rect x="245" y="32" width="110" height="278" fill="#E3E1D8" stroke="#141414" stroke-width="1"/>
+                <line x1="258" y1="44" x2="258" y2="298" stroke="#C6281C" stroke-width="2" stroke-dasharray="6,4"/>
+                <text x="272" y="150" font-size="8.5" fill="#C6281C" font-family="JetBrains Mono" font-weight="600" transform="rotate(-90 272 150)" text-anchor="middle">no parking kerb</text>
+                <text x="322" y="170" font-size="9.5" fill="#3B3A35" font-family="JetBrains Mono" transform="rotate(-90 322 170)" text-anchor="middle">sitabuldi main rd</text>
+
+                <!-- side lanes -->
+                <path d="M90 64 H245 M90 134 H245 M90 204 H245 M90 274 H245 M355 72 H510 M355 142 H510 M355 212 H510 M355 282 H510" stroke="#C8C6BC" stroke-width="12" stroke-linecap="butt"/>
+                <path d="M90 64 H245 M90 134 H245 M90 204 H245 M90 274 H245 M355 72 H510 M355 142 H510 M355 212 H510 M355 282 H510" stroke="#141414" stroke-width="0.6" stroke-dasharray="3,4" opacity="0.5"/>
+
+                <!-- market anchor -->
+                <rect x="294" y="164" width="12" height="12" fill="#141414" stroke="#FFFFFF" stroke-width="1.5"/>
+                <text x="300" y="191" text-anchor="middle" font-size="8" fill="#141414" font-family="JetBrains Mono" font-weight="700">market</text>
+
+                <!-- parking pocket blocks -->
+                <g data-schematic-lane="SB-01" style="cursor:pointer;"><rect class="pocket-shape" x="56" y="49" width="84" height="30" rx="2" fill="#0D6E59" stroke="#141414" stroke-width="1"/><text x="98" y="68" text-anchor="middle" font-size="10" fill="#FFFFFF" font-family="JetBrains Mono" font-weight="600">SB-01</text></g>
+                <g data-schematic-lane="SB-03" style="cursor:pointer;"><rect class="pocket-shape" x="56" y="119" width="84" height="30" rx="2" fill="#0D6E59" stroke="#141414" stroke-width="1"/><text x="98" y="138" text-anchor="middle" font-size="10" fill="#FFFFFF" font-family="JetBrains Mono" font-weight="600">SB-03</text></g>
+                <g data-schematic-lane="SB-05" style="cursor:pointer;"><rect class="pocket-shape" x="56" y="189" width="84" height="30" rx="2" fill="#0D6E59" stroke="#141414" stroke-width="1"/><text x="98" y="208" text-anchor="middle" font-size="10" fill="#FFFFFF" font-family="JetBrains Mono" font-weight="600">SB-05</text></g>
+                <g data-schematic-lane="SB-07" style="cursor:pointer;"><rect class="pocket-shape" x="56" y="259" width="84" height="30" rx="2" fill="#0D6E59" stroke="#141414" stroke-width="1"/><text x="98" y="278" text-anchor="middle" font-size="10" fill="#FFFFFF" font-family="JetBrains Mono" font-weight="600">SB-07</text></g>
+
+                <g data-schematic-lane="SB-02" style="cursor:pointer;"><rect class="pocket-shape" x="456" y="57" width="84" height="30" rx="2" fill="#0D6E59" stroke="#141414" stroke-width="1"/><text x="498" y="76" text-anchor="middle" font-size="10" fill="#FFFFFF" font-family="JetBrains Mono" font-weight="600">SB-02</text></g>
+                <g data-schematic-lane="SB-04" style="cursor:pointer;"><rect class="pocket-shape" x="456" y="127" width="90" height="30" rx="2" fill="#0D6E59" stroke="#141414" stroke-width="1"/><text x="501" y="146" text-anchor="middle" font-size="9.5" fill="#FFFFFF" font-family="JetBrains Mono" font-weight="600">SB-04 · 2w</text></g>
+                <g data-schematic-lane="SB-06" style="cursor:pointer;"><rect class="pocket-shape" x="456" y="197" width="84" height="30" rx="2" fill="#0D6E59" stroke="#141414" stroke-width="1"/><text x="498" y="216" text-anchor="middle" font-size="10" fill="#FFFFFF" font-family="JetBrains Mono" font-weight="600">SB-06</text></g>
+                <g data-schematic-lane="SB-08" style="cursor:pointer;"><rect class="pocket-shape" x="450" y="267" width="98" height="30" rx="2" fill="#0D6E59" stroke="#141414" stroke-width="1"/><text x="499" y="286" text-anchor="middle" font-size="9.5" fill="#FFFFFF" font-family="JetBrains Mono" font-weight="600">SB-08 · mlp</text></g>
+              </svg>
+            </div>
+          </div>
+          <div class="map-note">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            <span>restricted lanes (modi no. 1–3) are excluded from legal parking markers.</span>
+          </div>
+        </div>
+
+        <div class="lane-list-panel" id="lane-list"></div>
+      </div>
+
+      <!-- WhatsApp Bot Hardware LCD Module -->
+      <div class="whatsapp-card" id="whatsapp-sim">
+        <div class="whatsapp-header">
+          <span class="whatsapp-header-left">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="14"/><polyline points="7 9 10 11 7 13"/><line x1="12" y1="13" x2="16" y2="13"/></svg>
+            ps-bot // whatsapp lookup simulator
+          </span>
+          <span class="whatsapp-header-tag">read-only</span>
+        </div>
+        <div class="whatsapp-body">
+          <div class="quick-btns">
+            <button class="quick-btn" data-cmd="PARK 2W">PARK 2W</button>
+            <button class="quick-btn" data-cmd="PARK 4W">PARK 4W</button>
+            <button class="quick-btn" data-cmd="STATUS SB-01">STATUS SB-01</button>
+          </div>
+          <div class="bot-input-row">
+            <div class="bot-prompt-wrap">
+              <span class="bot-caret">&gt;</span>
+              <input type="text" class="bot-input" id="bot-input" placeholder="type PARK 2W or STATUS SB-04..." />
+            </div>
+            <button class="bot-send" id="bot-send">send</button>
+          </div>
+          <div class="bot-reply" id="bot-reply">awaiting command. select a preset key or type PARK 2W / STATUS SB-01.</div>
+          <div class="bot-footer">read-only directions only. no payment links. no apk downloads.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 02: ATTENDANT ================= -->
+    <section class="tab-pane" id="pane-attendant">
+      <div class="unit-strip">
+        <div><span class="unit-code">02</span><strong>field attendant console</strong> · manual override, qr dwell &amp; gate lock</div>
+        <div>sync: <strong>localStorage + BroadcastChannel</strong></div>
+      </div>
+
+      <div class="attendant-grid">
+        <div class="ops-panel">
+          <div class="zone-picker">
+            <label class="field-label" for="attendant-zone-select">active zone selector</label>
+            <select class="zone-select" id="attendant-zone-select"></select>
+            <div class="zone-meta" id="attendant-zone-meta"></div>
+          </div>
+
+          <div>
+            <div class="field-label" style="margin-bottom:8px;">status override pads</div>
+            <div class="status-btn-grid">
+              <button class="status-btn" data-status="OPEN" id="btn-status-open">
+                <span class="pad-top"><span>01</span><span class="pad-led"></span></span>
+                <span>open</span>
+              </button>
+              <button class="status-btn" data-status="FEW" id="btn-status-few">
+                <span class="pad-top"><span>02</span><span class="pad-led"></span></span>
+                <span>few left</span>
+              </button>
+              <button class="status-btn" data-status="FULL" id="btn-status-full">
+                <span class="pad-top"><span>03</span><span class="pad-led"></span></span>
+                <span>full</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="override-row">
+            <span class="field-label">ttl: 45 min auto-expire</span>
+            <button class="btn-ghost" id="btn-clear-override">clear override</button>
+          </div>
+
+          <div class="qr-panel">
+            <div class="field-label">qr check-in / check-out (60m dwell token)</div>
+            <div class="qr-buttons">
+              <button class="qr-btn" id="btn-checkin-2w">+1 qr · 2w</button>
+              <button class="qr-btn" id="btn-checkin-4w">+1 qr · 4w</button>
+              <button class="qr-btn" id="btn-checkout-2w">-1 · 2w</button>
+              <button class="qr-btn" id="btn-checkout-4w">-1 · 4w</button>
+            </div>
+            <div class="dwell-chips" id="dwell-chips"></div>
+          </div>
+
+          <div class="protection-panel">
+            <button class="protection-toggle" id="btn-block-gate">report blocked gate / emergency access</button>
+            <div class="radio-group" id="block-reasons" style="display:none;">
+              <label class="radio-label"><input type="radio" name="block-reason" value="Resident Driveway"> resident driveway</label>
+              <label class="radio-label"><input type="radio" name="block-reason" value="Ambulance / Fire Access"> ambulance / fire access</label>
+              <label class="radio-label"><input type="radio" name="block-reason" value="Construction / Debris"> construction / debris</label>
+              <label class="radio-label"><input type="radio" name="block-reason" value="Waterlogging"> waterlogging</label>
+              <div style="margin-top:4px;"><button class="btn-outline" id="btn-confirm-block">confirm block</button></div>
+            </div>
+            <div id="block-status"></div>
+          </div>
+
+          <div class="time-travel">
+            <div class="time-travel-label">demo simulator</div>
+            <div class="time-btns">
+              <button class="time-btn" id="btn-time-15">+15m</button>
+              <button class="time-btn" id="btn-time-45">+45m</button>
+              <button class="time-btn" id="btn-time-reset">reset clock</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="mutation-log-panel">
+          <div class="log-header">
+            <span>live mutation log</span>
+            <span style="color:var(--signal-orange);">max 50</span>
+          </div>
+          <div class="log-feed" id="log-feed"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 03: NMC OPS ================= -->
+    <section class="tab-pane" id="pane-nmc">
+      <div class="unit-strip">
+        <div><span class="unit-code">03</span><strong>nmc corridor telemetry</strong> · simulated pilot model</div>
+        <div>freshness sla: <strong>&le; 15m live / &le; 45m aging</strong></div>
+      </div>
+
+      <div class="nmc-grid">
+        <div class="kpi-row" id="kpi-row">
+          <div class="kpi-card">
+            <div class="kpi-index">kpi.01</div>
+            <div class="kpi-label">main-street illegal kerb count</div>
+            <div class="kpi-value" id="kpi-kerb">42</div>
+            <div class="kpi-delta" id="kpi-kerb-delta">baseline: 42</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-index">kpi.02</div>
+            <div class="kpi-label">avg. cruising / search time (min)</div>
+            <div class="kpi-value" id="kpi-cruise">11.4</div>
+            <div class="kpi-delta" id="kpi-cruise-delta">baseline: 11.4 min</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-index">kpi.03</div>
+            <div class="kpi-label">side-lane utilization</div>
+            <div class="kpi-value" id="kpi-util">0%</div>
+            <div class="kpi-delta" id="kpi-util-delta">live</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-index">kpi.04</div>
+            <div class="kpi-label">data freshness sla</div>
+            <div class="kpi-value" id="kpi-sla">0%</div>
+            <div class="kpi-delta" id="kpi-sla-delta">live</div>
+          </div>
+        </div>
+
+        <div class="charts-row">
+          <div class="chart-card">
+            <div class="chart-title">fig.02 // hourly corridor shift (09:00 – 22:00)</div>
+            <svg class="chart-svg" id="chart-hourly" viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">fig.03 // per-lane utilization breakdown</div>
+            <svg class="chart-svg" id="chart-lanes" viewBox="0 0 500 200" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+        </div>
+
+        <div class="exceptions-panel" id="exceptions-panel">
+          <div class="exceptions-title">operational exceptions // active flags</div>
+          <div id="exceptions-list"></div>
+        </div>
+
+        <div class="transparency-footer">
+          simulated pilot model · target 2-week manual audit metrics: peak-hour kerbside count, qr check-in search time, lane fill rate, and resident complaint logs.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ================= PRINTABLE STREET SIGN MODAL ================= -->
+  <div class="modal-overlay" id="signboard-modal">
+    <div class="modal-content">
+      <button class="modal-close" id="modal-close" aria-label="close">&times;</button>
+      <div class="signboard-preview">
+        <div class="sign-top">NO PARKING · MAIN KERB (TOWING ZONE)</div>
+        <div class="sign-body">
+          <div class="sign-arrow">&larr; 120m legal side-lane parking</div>
+          <div class="sign-main">2-min walk · 2w / 4w</div>
+          <div class="sign-qr">
+            <img src="assets/qr-demo.svg" alt="QR Code" onerror="this.style.display='none';this.nextElementSibling.style.display='block';" />
+            <svg style="display:none;" width="100%" height="100%" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+              <rect width="120" height="120" fill="#FFFFFF"/>
+              <rect x="12" y="12" width="28" height="28" fill="none" stroke="#141414" stroke-width="4"/><rect x="20" y="20" width="12" height="12" fill="#141414"/>
+              <rect x="80" y="12" width="28" height="28" fill="none" stroke="#141414" stroke-width="4"/><rect x="88" y="20" width="12" height="12" fill="#141414"/>
+              <rect x="12" y="80" width="28" height="28" fill="none" stroke="#141414" stroke-width="4"/><rect x="20" y="88" width="12" height="12" fill="#141414"/>
+              <rect x="52" y="52" width="16" height="16" fill="#FF4D00"/>
+              <text x="60" y="108" text-anchor="middle" font-size="6.5" font-family="JetBrains Mono, monospace" fill="#595750">add assets/qr-demo.svg</text>
+            </svg>
+          </div>
+          <div class="sign-url">https://parksmartnagpur-7gh8.vercel.app/</div>
+          <div class="sign-bilingual">पार्किंगसाठी साइड लेन • पार्किंग के लिए साइड लेन</div>
+          <div class="sign-wa">whatsapp "PARK" for directions</div>
+        </div>
+        <div class="sign-footer">parksmart//nagpur · ps-01 · sitabuldi pilot</div>
+      </div>
+      <button class="btn-outline print-btn" id="btn-print-sign" style="margin-top:12px;width:100%;">print board</button>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    (function() {
+      'use strict';
+      const DEMO_URL = "https://parksmartnagpur-7gh8.vercel.app/";
+      const STORAGE_KEY = "parksmart_demo_v1";
+      const SYNC_CHANNEL = "parksmart_demo_sync";
+
+      const I18N = {
+        en: {
+          driver: 'driver', attendant: 'attendant', nmc: 'nmc ops',
+          all: 'all', twoW: '2-wheeler', fourW: '4-wheeler', openNow: 'open now',
+          liveMap: 'live map', schematic: 'schematic',
+          botPlaceholder: 'type PARK 2W or STATUS SB-04...',
+          botFooter: 'read-only directions only. no payment links. no apk downloads.',
+          demoTimer: 'demo simulator',
+          transparency: 'simulated pilot model · target 2-week manual audit metrics: peak-hour kerbside count, qr check-in search time, lane fill rate, and resident complaint logs.',
+          noParkingNote: 'restricted lanes (modi no. 1–3) are excluded from legal parking markers.'
+        },
+        mr: {
+          driver: 'चालक', attendant: 'परिचर', nmc: 'NMC ऑप्स',
+          all: 'सर्व', twoW: '2-चाकी', fourW: '4-चाकी', openNow: 'आता खुले',
+          liveMap: 'लाइव्ह नकाशा', schematic: 'स्केमॅटिक',
+          botPlaceholder: 'PARK 2W किंवा STATUS SB-04 टाइप करा...',
+          botFooter: 'फक्त वाचनासाठी दिशा. कोणतेही पेमेंट लिंक नाही. APK डाउनलोड नाही.',
+          demoTimer: 'डेमो सिम्युलेटर',
+          transparency: 'सिम्युलेटेड पायलट मॉडेल · 2-आठवड्यांच्या मॅन्युअल ऑडिट मेट्रिक्स: पीक-अवर कर्बसाइड संख्या, QR चेक-इन शोध वेळ, लेन भरणा दर, आणि रहिवासी तक्रार नोंदी.',
+          noParkingNote: 'प्रतिबंधित लेन (मोदी नं. 1–3) कायदेशीर पार्किंग मार्करमधून वगळल्या आहेत.'
+        },
+        hi: {
+          driver: 'ड्राइवर', attendant: 'अटेंडेंट', nmc: 'NMC ऑप्स',
+          all: 'सभी', twoW: '2-पहिया', fourW: '4-पहिया', openNow: 'अभी खुला',
+          liveMap: 'लाइव मैप', schematic: 'स्कीमैटिक',
+          botPlaceholder: 'PARK 2W या STATUS SB-04 टाइप करें...',
+          botFooter: 'केवल पढ़ने के लिए दिशा-निर्देश. कोई पेमेंट लिंक नहीं. कोई APK डाउनलोड नहीं.',
+          demoTimer: 'डेमो सिम्युलेटर',
+          transparency: 'सिम्युलेटेड पायलट मॉडल · 2-सप्ताह के मैन्युअल ऑडिट मेट्रिक्स: पीक-आवर कर्बसाइड गिनती, QR चेक-इन खोज समय, लेन भरण दर, और निवासी शिकायत लॉग.',
+          noParkingNote: 'प्रतिबंधित लेन (मोदी नं. 1–3) कानूनी पार्किंग मार्कर से बाहर हैं.'
+        }
+      };
+
+      let state = null;
+      let currentLang = 'en';
+      let currentTab = 'driver';
+      let currentFilter = 'all';
+      let currentMapMode = 'leaflet';
+      let map = null;
+      let markers = {};
+      let selectedLaneId = null;
+      let simInterval = null;
+      let syncChannel = null;
+      let isSyncing = false;
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      function formatTimeAgo(ms) {
+        const diff = Math.max(0, Date.now() + state.simClockOffsetMs - ms);
+        const mins = Math.floor(diff / 60000);
+        if (mins < 1) return 'just now';
+        if (mins === 1) return '1m ago';
+        if (mins < 60) return mins + 'm ago';
+        return Math.floor(mins / 60) + 'h ago';
+      }
+
+      function formatSimTime(ms) {
+        const d = new Date(ms);
+        const h = d.getHours();
+        const m = d.getMinutes();
+        return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m;
+      }
+
+      function simNow() {
+        return Date.now() + (state.simClockOffsetMs || 0);
+      }
+
+      function getHourIndex(ms) {
+        const d = new Date(ms);
+        return clamp(d.getHours() - 9, 0, 13);
+      }
+
+      function createSeedState() {
+        const now = Date.now();
+        const lanes = [
+          { id: "SB-01", name: "Lane East of Main Market (Near Bank Point)", corridor: "Sitabuldi Main Road", coords: [21.1458, 79.0882], legalStatus: "VERIFIED_LEGAL", widthMeters: 10.5, vehicleTypes: ["2W", "4W"], capacity2W: 18, capacity4W: 5, baseOccupied2W: 10, baseOccupied4W: 2, walkDistM: 130, walkMins: 2, shopPartner: "Shree Kirana Corner", manualOverride: null, lastUpdatedMs: now - 2 * 60000, gateBlocked: false, blockReason: null, activeCheckIns: [{ id: "chk_101", type: "2W", expiresAtMs: now + 42 * 60000 }], historicalCurve: [20, 35, 55, 70, 65, 50, 45, 55, 75, 88, 82, 60, 40, 25] },
+          { id: "SB-02", name: "Lane Behind Sitabuldi Bus Stand", corridor: "Sitabuldi Main Road", coords: [21.1462, 79.0888], legalStatus: "VERIFIED_LEGAL", widthMeters: 9.2, vehicleTypes: ["2W", "4W"], capacity2W: 14, capacity4W: 4, baseOccupied2W: 6, baseOccupied4W: 1, walkDistM: 180, walkMins: 3, shopPartner: "Bus Stand Tea Stall", manualOverride: null, lastUpdatedMs: now - 8 * 60000, gateBlocked: false, blockReason: null, activeCheckIns: [], historicalCurve: [25, 40, 60, 75, 70, 55, 50, 60, 80, 90, 85, 65, 45, 30] },
+          { id: "SB-03", name: "Lane Near Sitabuldi Market Gate", corridor: "Sitabuldi Main Road", coords: [21.1455, 79.0890], legalStatus: "VERIFIED_LEGAL", widthMeters: 11.0, vehicleTypes: ["2W", "4W"], capacity2W: 20, capacity4W: 6, baseOccupied2W: 14, baseOccupied4W: 3, walkDistM: 90, walkMins: 2, shopPartner: "Market Gate Sweets", manualOverride: null, lastUpdatedMs: now - 22 * 60000, gateBlocked: false, blockReason: null, activeCheckIns: [{ id: "chk_102", type: "4W", expiresAtMs: now + 30 * 60000 }], historicalCurve: [15, 30, 50, 65, 60, 45, 40, 50, 70, 85, 80, 55, 35, 20] },
+          { id: "SB-04", name: "Lane Opposite Sitabuldi Market", corridor: "Sitabuldi Main Road", coords: [21.1460, 79.0885], legalStatus: "VERIFIED_LEGAL", widthMeters: 8.5, vehicleTypes: ["2W"], capacity2W: 12, capacity4W: 0, baseOccupied2W: 5, baseOccupied4W: 0, walkDistM: 150, walkMins: 3, shopPartner: "Opposite Market Vendor", manualOverride: null, lastUpdatedMs: now - 55 * 60000, gateBlocked: false, blockReason: null, activeCheckIns: [], historicalCurve: [30, 45, 65, 80, 75, 60, 55, 65, 85, 95, 90, 70, 50, 35] },
+          { id: "SB-05", name: "Lane Near Sitabuldi Church", corridor: "Sitabuldi Main Road", coords: [21.1465, 79.0875], legalStatus: "VERIFIED_LEGAL", widthMeters: 10.0, vehicleTypes: ["2W", "4W"], capacity2W: 16, capacity4W: 5, baseOccupied2W: 8, baseOccupied4W: 2, walkDistM: 200, walkMins: 3, shopPartner: "Church Road Bakery", manualOverride: null, lastUpdatedMs: now - 5 * 60000, gateBlocked: false, blockReason: null, activeCheckIns: [{ id: "chk_103", type: "2W", expiresAtMs: now + 55 * 60000 }], historicalCurve: [18, 32, 52, 68, 63, 48, 43, 53, 73, 86, 80, 58, 38, 22] },
+          { id: "SB-06", name: "Lane Near Sitabuldi Flyover", corridor: "Sitabuldi Main Road", coords: [21.1450, 79.0880], legalStatus: "VERIFIED_LEGAL", widthMeters: 9.8, vehicleTypes: ["2W", "4W"], capacity2W: 15, capacity4W: 4, baseOccupied2W: 7, baseOccupied4W: 1, walkDistM: 220, walkMins: 3, shopPartner: "Flyover Auto Parts", manualOverride: null, lastUpdatedMs: now - 10 * 60000, gateBlocked: false, blockReason: null, activeCheckIns: [], historicalCurve: [22, 38, 58, 72, 67, 52, 47, 57, 77, 89, 83, 62, 42, 27] },
+          { id: "SB-07", name: "Lane Near Sitabuldi Medical", corridor: "Sitabuldi Main Road", coords: [21.1468, 79.0892], legalStatus: "VERIFIED_LEGAL", widthMeters: 10.2, vehicleTypes: ["2W", "4W"], capacity2W: 17, capacity4W: 5, baseOccupied2W: 9, baseOccupied4W: 2, walkDistM: 110, walkMins: 2, shopPartner: "Medical Store Pharmacy", manualOverride: null, lastUpdatedMs: now - 3 * 60000, gateBlocked: false, blockReason: null, activeCheckIns: [{ id: "chk_104", type: "2W", expiresAtMs: now + 48 * 60000 }], historicalCurve: [20, 36, 56, 71, 66, 51, 46, 56, 76, 87, 81, 59, 39, 24] },
+          { id: "SB-08", name: "Sitabuldi Multi-Level Parking (Overflow Hub)", corridor: "Sitabuldi Main Road", coords: [21.1470, 79.0888], legalStatus: "VERIFIED_LEGAL", widthMeters: 12.0, vehicleTypes: ["2W", "4W"], capacity2W: 40, capacity4W: 15, baseOccupied2W: 15, baseOccupied4W: 5, walkDistM: 250, walkMins: 4, shopPartner: "MLP Management", manualOverride: null, lastUpdatedMs: now - 1 * 60000, gateBlocked: false, blockReason: null, activeCheckIns: [{ id: "chk_105", type: "4W", expiresAtMs: now + 35 * 60000 }], historicalCurve: [10, 25, 45, 60, 55, 40, 35, 45, 65, 80, 75, 50, 30, 15] }
+        ];
+        return {
+          lanes,
+          simClockOffsetMs: 0,
+          eventLog: [{ ts: now - 120000, laneId: "SB-01", action: "system initialized", status: "OPEN" }]
+        };
+      }
+
+      function deriveLaneState(lane, nowMs) {
+        const ageMin = Math.max(0, (nowMs - lane.lastUpdatedMs) / 60000);
+        let confidence, confidenceLabel;
+        if (ageMin <= 15) {
+          confidence = 'LIVE';
+          confidenceLabel = 'live · ' + formatTimeAgo(lane.lastUpdatedMs);
+        } else if (ageMin <= 45) {
+          confidence = 'AGING';
+          confidenceLabel = 'aging · ' + formatTimeAgo(lane.lastUpdatedMs) + ' · check soon';
+        } else {
+          confidence = 'ESTIMATED';
+          confidenceLabel = 'est · historical';
+        }
+
+        const active2W = lane.activeCheckIns.filter(c => c.type === '2W' && c.expiresAtMs > nowMs).length;
+        const active4W = lane.activeCheckIns.filter(c => c.type === '4W' && c.expiresAtMs > nowMs).length;
+
+        let occupied2W = clamp(lane.baseOccupied2W + active2W, 0, lane.capacity2W);
+        let occupied4W = clamp(lane.baseOccupied4W + active4W, 0, lane.capacity4W);
+
+        if (confidence === 'ESTIMATED') {
+          const idx = getHourIndex(nowMs);
+          const histPct = lane.historicalCurve[idx] || 50;
+          occupied2W = Math.round(lane.capacity2W * histPct / 100);
+          occupied4W = Math.round(lane.capacity4W * histPct / 100);
+        }
+
+        let status;
+        if (lane.gateBlocked) {
+          status = 'BLOCKED';
+        } else if (lane.manualOverride && ageMin <= 45) {
+          status = lane.manualOverride;
+        } else {
+          const totalFree = (lane.capacity2W - occupied2W) + (lane.capacity4W - occupied4W);
+          const totalCap = lane.capacity2W + lane.capacity4W;
+          const freeRatio = totalCap > 0 ? totalFree / totalCap : 0;
+          if (freeRatio === 0) status = 'FULL';
+          else if (freeRatio <= 0.35) status = 'FEW';
+          else status = 'OPEN';
+        }
+
+        return {
+          occupied2W, occupied4W,
+          free2W: Math.max(0, lane.capacity2W - occupied2W),
+          free4W: Math.max(0, lane.capacity4W - occupied4W),
+          totalCapacity: lane.capacity2W + lane.capacity4W,
+          totalOccupied: occupied2W + occupied4W,
+          confidence, confidenceLabel, ageMin, status,
+          active2WCount: active2W, active4WCount: active4W,
+          isStale: confidence === 'ESTIMATED'
+        };
+      }
+
+      function statusColor(derived) {
+        if (derived.status === 'FEW') return '#C84B00';
+        if (derived.status === 'FULL') return '#C6281C';
+        if (derived.status === 'BLOCKED') return '#141414';
+        if (derived.isStale) return '#595750';
+        return '#0D6E59';
+      }
+
+      function rankLanes(vehicleType, nowMs) {
+        const candidates = [];
+        state.lanes.forEach(lane => {
+          const d = deriveLaneState(lane, nowMs);
+          if (d.status === 'BLOCKED') return;
+          if (!lane.vehicleTypes.includes(vehicleType)) return;
+          const free = vehicleType === '2W' ? d.free2W : d.free4W;
+          if (free <= 0) return;
+          if (d.status !== 'OPEN' && d.status !== 'FEW') return;
+          const confidencePenalty = d.confidence === 'LIVE' ? 0 : d.confidence === 'AGING' ? 40 : 100;
+          const statusPenalty = d.status === 'OPEN' ? 0 : 80;
+          const score = lane.walkDistM + confidencePenalty + statusPenalty;
+          candidates.push({ lane, derived: d, score });
+        });
+        candidates.sort((a, b) => a.score - b.score);
+        return candidates;
+      }
+
+      function isLaneMatchingFilter(lane, now) {
+        if (currentFilter === '2W') return lane.vehicleTypes.includes('2W');
+        if (currentFilter === '4W') return lane.vehicleTypes.includes('4W');
+        if (currentFilter === 'open') return deriveLaneState(lane, now).status === 'OPEN';
+        return true;
+      }
+
+      function updateSimClockLabel() {
+        const lbl = document.querySelector('.time-travel-label');
+        if (!lbl || !state) return;
+        const offMin = Math.round((state.simClockOffsetMs || 0) / 60000);
+        const prefix = (I18N[currentLang] || I18N.en).demoTimer;
+        lbl.textContent = `${prefix} // sim clock ${formatSimTime(simNow())}${offMin ? ' (+' + offMin + 'm)' : ''}`;
+      }
+
+      function renderAll() {
+        renderLaneList();
+        renderAttendantZone();
+        renderDwellChips();
+        renderLogFeed();
+        renderNMC();
+        renderSchematicColors();
+        updateMapMarkers();
+        updateI18N();
+      }
+
+      function renderLaneList() {
+        const container = document.getElementById('lane-list');
+        if (!container) return;
+        const now = simNow();
+        const lanes = state.lanes.filter(l => isLaneMatchingFilter(l, now));
+
+        if (lanes.length === 0) {
+          container.innerHTML = `<div style="padding:20px;font-family:var(--font-mono);font-size:0.72rem;color:var(--ink-muted);">no matching lanes for current filter.</div>`;
+          return;
+        }
+
+        container.innerHTML = lanes.map(lane => {
+          const d = deriveLaneState(lane, now);
+          const isHighlighted = selectedLaneId === lane.id;
+          const confClass = d.confidence === 'LIVE' ? 'badge-live' : d.confidence === 'AGING' ? 'badge-aging' : 'badge-est';
+          const statusClass = d.status === 'OPEN' ? 'badge-open' : d.status === 'FEW' ? 'badge-few' : d.status === 'FULL' ? 'badge-full' : 'badge-blocked';
+          const statusText = d.status === 'OPEN' ? 'open' : d.status === 'FEW' ? 'few left' : d.status === 'FULL' ? 'full' : 'blocked';
+          return `
+            <div class="lane-card ${isHighlighted ? 'highlighted' : ''}" data-lane-id="${lane.id}">
+              <div class="lane-card-top">
+                <span class="lane-id">${lane.id}</span>
+                <span class="badge badge-legal">legal · no tow</span>
+                <span class="badge ${confClass}">${d.confidenceLabel}</span>
+                <span class="badge ${statusClass}">${statusText}</span>
+              </div>
+              <div class="lane-name">${lane.name}</div>
+              <div class="lane-stats">
+                <span>2w <strong>${d.free2W}/${lane.capacity2W}</strong></span>
+                <span>4w <strong>${d.free4W}/${lane.capacity4W}</strong></span>
+                <span>${lane.walkDistM}m · ${lane.walkMins}m walk</span>
+              </div>
+              <div class="lane-actions">
+                <a class="btn-navigate" href="https://www.google.com/maps/dir/?api=1&destination=${lane.coords[0]},${lane.coords[1]}&travelmode=driving" target="_blank" rel="noopener">navigate &nearr;</a>
+                <button class="btn-checkin" data-checkin-lane="${lane.id}">check-in [qr]</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        container.querySelectorAll('.lane-card').forEach(card => {
+          card.addEventListener('click', (e) => {
+            if (e.target.closest('a, button')) return;
+            selectedLaneId = card.dataset.laneId;
+            renderLaneList();
+            highlightMapMarker(selectedLaneId);
+            scrollToLaneCard(selectedLaneId);
+          });
+        });
+
+        container.querySelectorAll('[data-checkin-lane]').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            addCheckIn(btn.dataset.checkinLane, '2W');
+          });
+        });
+      }
+
+      function scrollToLaneCard(laneId) {
+        const card = document.querySelector(`.lane-card[data-lane-id="${laneId}"]`);
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }
+
+      function initMap() {
+        const mapEl = document.getElementById('leaflet-map');
+        if (!mapEl || typeof L === 'undefined') return;
+        map = L.map('leaflet-map', { zoomControl: true, attributionControl: false }).setView([21.1460, 79.0882], 16);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(map);
+        const kerbCoords = [[21.1452, 79.0878], [21.1455, 79.0880], [21.1460, 79.0884], [21.1465, 79.0888], [21.1470, 79.0892]];
+        L.polyline(kerbCoords, { color: '#C6281C', dashArray: '7,5', weight: 3, opacity: 0.9 }).addTo(map).bindTooltip('main kerb congestion — no parking', { sticky: true });
+        L.circleMarker([21.1460, 79.0884], { radius: 6, fillColor: '#141414', fillOpacity: 1, color: '#FFFFFF', weight: 2 }).addTo(map).bindTooltip('main market pin');
+        updateMapMarkers();
+      }
+
+      function updateMapMarkers() {
+        if (!map || typeof L === 'undefined') return;
+        const now = simNow();
+        Object.keys(markers).forEach(id => { map.removeLayer(markers[id]); });
+        markers = {};
+        state.lanes.forEach(lane => {
+          const d = deriveLaneState(lane, now);
+          const color = statusColor(d);
+          const matched = isLaneMatchingFilter(lane, now);
+          const marker = L.circleMarker(lane.coords, {
+            radius: 11,
+            fillColor: color,
+            fillOpacity: matched ? 0.92 : 0.25,
+            color: '#141414',
+            weight: d.isStale ? 1.5 : 1.5,
+            dashArray: d.isStale ? '4,3' : null
+          }).addTo(map);
+          marker.bindTooltip(`${lane.id} · ${d.status.toLowerCase()}${d.isStale ? ' · est' : ''}`, { direction: 'top' });
+          marker.on('click', () => {
+            selectedLaneId = lane.id;
+            renderLaneList();
+            scrollToLaneCard(lane.id);
+            drawWalkingLine(lane);
+          });
+          markers[lane.id] = marker;
+        });
+      }
+
+      function highlightMapMarker(laneId) {
+        if (!map || !markers[laneId]) return;
+        const lane = state.lanes.find(l => l.id === laneId);
+        if (lane) drawWalkingLine(lane);
+      }
+
+      function drawWalkingLine(lane) {
+        if (!map) return;
+        clearTimeout(window._walkLineTimer);
+        if (window._walkLine) map.removeLayer(window._walkLine);
+        window._walkLine = L.polyline([lane.coords, [21.1460, 79.0884]], {
+          color: '#141414', dashArray: '4,5', weight: 1.5, opacity: 0.75
+        }).addTo(map);
+        window._walkLineTimer = setTimeout(() => {
+          if (window._walkLine) { map.removeLayer(window._walkLine); window._walkLine = null; }
+        }, 4000);
+      }
+
+      function renderSchematicColors() {
+        const now = simNow();
+        document.querySelectorAll('[data-schematic-lane]').forEach(group => {
+          const laneId = group.dataset.schematicLane;
+          const lane = state.lanes.find(l => l.id === laneId);
+          if (!lane) return;
+          const shape = group.querySelector('.pocket-shape');
+          const d = deriveLaneState(lane, now);
+          shape.setAttribute('fill', statusColor(d));
+          shape.setAttribute('stroke', d.isStale ? '#141414' : '#141414');
+          shape.setAttribute('stroke-width', d.isStale ? '1.5' : '1');
+          shape.setAttribute('stroke-dasharray', d.isStale ? '4,3' : 'none');
+          group.style.opacity = isLaneMatchingFilter(lane, now) ? '1' : '0.28';
+          group.onclick = () => {
+            selectedLaneId = laneId;
+            renderLaneList();
+            scrollToLaneCard(laneId);
+          };
+        });
+      }
+
+      function renderAttendantZone() {
+        const select = document.getElementById('attendant-zone-select');
+        if (!select) return;
+        const currentVal = select.value || 'SB-01';
+        select.innerHTML = state.lanes.map(l => `<option value="${l.id}">${l.id} · ${l.name}</option>`).join('');
+        select.value = currentVal;
+        updateAttendantZoneMeta();
+        updateAttendantButtons();
+        renderDwellChips();
+        updateBlockUI();
+        updateSimClockLabel();
+      }
+
+      function updateAttendantZoneMeta() {
+        const select = document.getElementById('attendant-zone-select');
+        const meta = document.getElementById('attendant-zone-meta');
+        if (!select || !meta) return;
+        const lane = state.lanes.find(l => l.id === select.value);
+        if (!lane) return;
+        meta.textContent = `partner: ${lane.shopPartner.toLowerCase()} · width ${lane.widthMeters}m · types: ${lane.vehicleTypes.join('/').toLowerCase()}`;
+      }
+
+      function updateAttendantButtons() {
+        const select = document.getElementById('attendant-zone-select');
+        if (!select) return;
+        const lane = state.lanes.find(l => l.id === select.value);
+        if (!lane) return;
+        const d = deriveLaneState(lane, simNow());
+        const effective = lane.gateBlocked
+          ? 'BLOCKED'
+          : (lane.manualOverride && d.ageMin <= 45) ? lane.manualOverride : d.status;
+        document.getElementById('btn-status-open').classList.toggle('active-open', effective === 'OPEN');
+        document.getElementById('btn-status-few').classList.toggle('active-few', effective === 'FEW');
+        document.getElementById('btn-status-full').classList.toggle('active-full', effective === 'FULL');
+      }
+
+      function renderDwellChips() {
+        const container = document.getElementById('dwell-chips');
+        if (!container) return;
+        const select = document.getElementById('attendant-zone-select');
+        if (!select) return;
+        const lane = state.lanes.find(l => l.id === select.value);
+        if (!lane) return;
+        const now = simNow();
+        const active = lane.activeCheckIns.filter(c => c.expiresAtMs > now);
+        container.innerHTML = active.map(c => {
+          const minsLeft = Math.max(0, Math.ceil((c.expiresAtMs - now) / 60000));
+          return `<span class="dwell-chip">${c.id} · ${c.type.toLowerCase()} · exp ${minsLeft}m</span>`;
+        }).join('');
+        if (active.length === 0) container.innerHTML = '<span class="dwell-chip">no active dwell tokens</span>';
+      }
+
+      function updateBlockUI() {
+        const select = document.getElementById('attendant-zone-select');
+        if (!select) return;
+        const lane = state.lanes.find(l => l.id === select.value);
+        if (!lane) return;
+        const btn = document.getElementById('btn-block-gate');
+        const reasons = document.getElementById('block-reasons');
+        const status = document.getElementById('block-status');
+        if (lane.gateBlocked) {
+          btn.classList.add('active');
+          btn.textContent = '[!] clear block / emergency access';
+          reasons.style.display = 'none';
+          status.textContent = `blocked: ${(lane.blockReason || 'emergency').toLowerCase()} · ${formatTimeAgo(lane.lastUpdatedMs)}`;
+        } else {
+          btn.classList.remove('active');
+          btn.textContent = 'report blocked gate / emergency access';
+          status.textContent = '';
+        }
+      }
+
+      function addCheckIn(laneId, type) {
+        const lane = state.lanes.find(l => l.id === laneId);
+        if (!lane) return;
+        const now = simNow();
+        if (!lane.vehicleTypes.includes(type)) { showToast(`${laneId} is ${lane.vehicleTypes.join('/').toLowerCase()} only`); return; }
+        const d = deriveLaneState(lane, now);
+        if (d.status === 'BLOCKED') { showToast(`${laneId} is blocked`); return; }
+        if ((type === '2W' ? d.free2W : d.free4W) <= 0) { showToast(`${laneId} is full for ${type.toLowerCase()}`); return; }
+        const id = 'chk_' + (100 + Math.floor(Math.random() * 900));
+        lane.activeCheckIns.push({ id, type, expiresAtMs: now + 60 * 60000 });
+        lane.lastUpdatedMs = now;
+        logEvent(laneId, `+1 qr ${type.toLowerCase()}`, deriveLaneState(lane, now).status);
+        saveAndBroadcast();
+        renderAll();
+        showToast(`checked in ${type.toLowerCase()} at ${laneId}`);
+      }
+
+      function removeCheckIn(laneId, type) {
+        const lane = state.lanes.find(l => l.id === laneId);
+        if (!lane) return;
+        const now = simNow();
+        const idx = lane.activeCheckIns.findIndex(c => c.type === type && c.expiresAtMs > now);
+        if (idx >= 0) {
+          lane.activeCheckIns.splice(idx, 1);
+          lane.lastUpdatedMs = now;
+          logEvent(laneId, `-1 checkout ${type.toLowerCase()}`, deriveLaneState(lane, now).status);
+          saveAndBroadcast();
+          renderAll();
+          showToast(`checked out ${type.toLowerCase()} at ${laneId}`);
+        } else {
+          showToast(`no active ${type.toLowerCase()} check-in to remove`);
+        }
+      }
+
+      function setManualOverride(laneId, status) {
+        const lane = state.lanes.find(l => l.id === laneId);
+        if (!lane) return;
+        lane.manualOverride = status;
+        lane.lastUpdatedMs = simNow();
+        logEvent(laneId, `override → ${status.toLowerCase()}`, deriveLaneState(lane, simNow()).status);
+        saveAndBroadcast();
+        renderAll();
+        showToast(`set ${laneId} to ${status.toLowerCase()}`);
+      }
+
+      function clearOverride(laneId) {
+        const lane = state.lanes.find(l => l.id === laneId);
+        if (!lane) return;
+        lane.manualOverride = null;
+        lane.lastUpdatedMs = simNow();
+        logEvent(laneId, 'override cleared', deriveLaneState(lane, simNow()).status);
+        saveAndBroadcast();
+        renderAll();
+        showToast(`cleared override on ${laneId}`);
+      }
+
+      function setGateBlocked(laneId, blocked, reason) {
+        const lane = state.lanes.find(l => l.id === laneId);
+        if (!lane) return;
+        lane.gateBlocked = blocked;
+        lane.blockReason = blocked ? reason : null;
+        lane.lastUpdatedMs = simNow();
+        logEvent(laneId, blocked ? `blocked: ${reason.toLowerCase()}` : 'block cleared', blocked ? 'BLOCKED' : deriveLaneState(lane, simNow()).status);
+        saveAndBroadcast();
+        renderAll();
+        showToast(blocked ? `gate blocked at ${laneId}` : `block cleared at ${laneId}`);
+      }
+
+      function advanceClock(mins) {
+        state.simClockOffsetMs += mins * 60000;
+        logEvent('SIM', `clock +${mins}m`, '');
+        saveAndBroadcast();
+        renderAll();
+        showToast(`sim clock advanced by ${mins}m`);
+      }
+
+      function resetClock() {
+        state.simClockOffsetMs = 0;
+        logEvent('SIM', 'clock reset', '');
+        saveAndBroadcast();
+        renderAll();
+        showToast('sim clock reset');
+      }
+
+      function resetAll() {
+        state = createSeedState();
+        selectedLaneId = null;
+        currentFilter = 'all';
+        document.querySelectorAll('.filter-pill[data-filter]').forEach(p => {
+          p.classList.toggle('active', p.dataset.filter === 'all');
+        });
+        saveAndBroadcast();
+        renderAll();
+        showToast('demo reset to seed state');
+      }
+
+      function logEvent(laneId, action, status) {
+        state.eventLog.unshift({ ts: simNow(), laneId, action, status });
+        if (state.eventLog.length > 50) state.eventLog.length = 50;
+      }
+
+      function renderLogFeed() {
+        const feed = document.getElementById('log-feed');
+        if (!feed) return;
+        feed.innerHTML = state.eventLog.map(e => {
+          const time = formatSimTime(e.ts);
+          return `<div class="log-entry"><span class="log-time">${time}</span><span class="log-lane">${e.laneId}</span><span class="log-action">${e.action}</span>${e.status ? ' → ' + e.status.toLowerCase() : ''}</div>`;
+        }).join('');
+      }
+
+      function renderNMC() {
+        const now = simNow();
+        const lanes = state.lanes;
+        let totalOcc = 0, totalCap = 0, liveCount = 0;
+        lanes.forEach(l => {
+          const d = deriveLaneState(l, now);
+          totalOcc += d.totalOccupied;
+          totalCap += d.totalCapacity;
+          if (d.confidence === 'LIVE') liveCount++;
+        });
+        const utilPct = totalCap > 0 ? Math.round(totalOcc / totalCap * 100) : 0;
+        const slaPct = Math.round(liveCount / lanes.length * 100);
+
+        const totalActiveCheckins = lanes.reduce((s, l) => s + l.activeCheckIns.filter(c => c.expiresAtMs > now).length, 0);
+        const diverted = totalActiveCheckins * 1.2 + (utilPct - 35) * 0.3;
+        const kerbCount = Math.max(6, 42 - Math.round(diverted * 0.65));
+        const cruiseTime = clamp(11.4 - (utilPct - 35) * 0.12, 3.8, 11.4);
+
+        document.getElementById('kpi-kerb').textContent = kerbCount;
+        document.getElementById('kpi-kerb-delta').textContent = `baseline: 42 · Δ ${kerbCount - 42}`;
+        document.getElementById('kpi-cruise').textContent = cruiseTime.toFixed(1);
+        document.getElementById('kpi-cruise-delta').textContent = `baseline: 11.4m · Δ ${(cruiseTime - 11.4).toFixed(1)}`;
+        document.getElementById('kpi-util').textContent = utilPct + '%';
+        document.getElementById('kpi-sla').textContent = slaPct + '%';
+
+        renderHourlyChart();
+        renderLaneChart();
+        renderExceptions();
+      }
+
+      function renderHourlyChart() {
+        const svg = document.getElementById('chart-hourly');
+        if (!svg) return;
+        const now = simNow();
+        const currentHourIdx = getHourIndex(now);
+        const W = 500, H = 200, padL = 40, padR = 10, padT = 26, padB = 28;
+        const chartW = W - padL - padR;
+        const chartH = H - padT - padB;
+        const barW = chartW / 14;
+
+        const liveUtil = Math.round(
+          state.lanes.reduce((s, l) => s + deriveLaneState(l, now).totalOccupied, 0) /
+          state.lanes.reduce((s, l) => s + l.capacity2W + l.capacity4W, 0) * 100
+        );
+
+        let html = '';
+        for (let i = 0; i <= 4; i++) {
+          const y = padT + chartH - (chartH * i / 4);
+          html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${i === 0 ? '#141414' : '#D4D2CA'}" stroke-width="${i === 0 ? '1' : '0.6'}"/>`;
+          html += `<text x="${padL - 5}" y="${y + 3}" text-anchor="end" font-size="8" fill="#595750" font-family="JetBrains Mono">${i * 25}%</text>`;
+        }
+
+        const hours = ['09','10','11','12','13','14','15','16','17','18','19','20','21','22'];
+        state.lanes[0].historicalCurve.forEach((mainPct, i) => {
+          const x = padL + i * barW;
+          const mainH = (mainPct / 100) * chartH;
+          const isCurrent = i === currentHourIdx;
+          const sidePct = isCurrent ? liveUtil : Math.round(Math.min(95, mainPct * 0.85));
+          const sideH = (sidePct / 100) * chartH;
+
+          const mainColor = isCurrent ? '#C6281C' : '#E3B0AC';
+          const sideColor = isCurrent ? '#0D6E59' : '#9DC9BE';
+
+          html += `<rect x="${x + 2}" y="${padT + chartH - mainH}" width="${barW / 2 - 2.5}" height="${mainH}" fill="${mainColor}"/>`;
+          html += `<rect x="${x + barW / 2}" y="${padT + chartH - sideH}" width="${barW / 2 - 2.5}" height="${sideH}" fill="${sideColor}"/>`;
+          html += `<text x="${x + barW / 2}" y="${H - 8}" text-anchor="middle" font-size="7" fill="${isCurrent ? '#141414' : '#595750'}" font-weight="${isCurrent ? '700' : '400'}" font-family="JetBrains Mono">${hours[i]}</text>`;
+        });
+
+        html += `<rect x="${padL}" y="4" width="8" height="8" fill="#C6281C"/><text x="${padL + 13}" y="11" font-size="8" fill="#141414" font-family="JetBrains Mono">main-street overflow</text>`;
+        html += `<rect x="${padL + 148}" y="4" width="8" height="8" fill="#0D6E59"/><text x="${padL + 161}" y="11" font-size="8" fill="#141414" font-family="JetBrains Mono">side-lane usage</text>`;
+
+        svg.innerHTML = html;
+      }
+
+      function renderLaneChart() {
+        const svg = document.getElementById('chart-lanes');
+        if (!svg) return;
+        const now = simNow();
+        const W = 500, H = 200, padL = 50, padR = 76, padT = 8, padB = 8;
+        const chartW = W - padL - padR;
+        const rowH = (H - padT - padB) / state.lanes.length;
+
+        let html = '';
+        state.lanes.forEach((lane, i) => {
+          const d = deriveLaneState(lane, now);
+          const util = d.totalCapacity > 0 ? d.totalOccupied / d.totalCapacity : 0;
+          const pct = Math.round(util * 100);
+          const y = padT + i * rowH;
+          const color = statusColor(d);
+
+          html += `<text x="${padL - 8}" y="${y + rowH / 2 + 3}" text-anchor="end" font-size="8.5" fill="#141414" font-weight="600" font-family="JetBrains Mono">${lane.id}</text>`;
+          html += `<rect x="${padL}" y="${y + 4}" width="${chartW}" height="${rowH - 8}" fill="#EAE8E1" stroke="#D0CEC5" stroke-width="0.6"/>`;
+          html += `<rect x="${padL}" y="${y + 4}" width="${chartW * util}" height="${rowH - 8}" fill="${color}"/>`;
+          const tag = d.confidence === 'LIVE' ? 'live' : d.confidence === 'AGING' ? 'aging' : 'est';
+          html += `<text x="${W - padR + 8}" y="${y + rowH / 2 + 3}" font-size="7.5" fill="#595750" font-family="JetBrains Mono">${pct}% · ${tag}</text>`;
+        });
+
+        svg.innerHTML = html;
+      }
+
+      function renderExceptions() {
+        const container = document.getElementById('exceptions-list');
+        if (!container) return;
+        const now = simNow();
+        const items = [];
+
+        state.lanes.forEach(lane => {
+          const d = deriveLaneState(lane, now);
+          if (lane.gateBlocked) {
+            items.push({ tag: 'blk', bg: '#141414', fg: '#FFFFFF', text: `${lane.id} · ${(lane.blockReason || 'emergency').toLowerCase()} · ${formatTimeAgo(lane.lastUpdatedMs)}` });
+          } else if (d.confidence === 'ESTIMATED' && d.ageMin > 45) {
+            items.push({ tag: 'est', bg: '#EAE8E1', fg: '#595750', text: `${lane.id} · stale (${Math.round(d.ageMin)}m) · action: send whatsapp ping to partner` });
+          } else if (d.status === 'FULL') {
+            items.push({ tag: 'ful', bg: '#C6281C', fg: '#FFFFFF', text: `${lane.id} · full · redirect overflow to sitabuldi mlp (SB-08)` });
+          }
+        });
+
+        if (items.length === 0) {
+          container.innerHTML = '<div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--ink-muted);">no operational exceptions flagged.</div>';
+          return;
+        }
+
+        container.innerHTML = items.map(it =>
+          `<div class="exception-item"><span class="exception-tag" style="background:${it.bg};color:${it.fg};border:1px solid ${it.fg === '#595750' ? '#595750' : it.bg};">[${it.tag}]</span><span style="flex:1;">${it.text}</span></div>`
+        ).join('');
+      }
+
+      function handleBotCommand(cmd) {
+        const reply = document.getElementById('bot-reply');
+        if (!reply) return;
+        const upper = cmd.trim().toUpperCase();
+        const now = simNow();
+        reply.textContent = '';
+
+        if (upper === 'PARK 2W' || upper === 'PARK 4W') {
+          const type = upper === 'PARK 2W' ? '2W' : '4W';
+          const ranked = rankLanes(type, now);
+          if (ranked.length === 0) {
+            reply.textContent = `> no ${type.toLowerCase()} parking available right now. use sitabuldi mlp (SB-08) overflow.`;
+            return;
+          }
+          ranked.slice(0, 2).forEach((r, idx) => {
+            const free = type === '2W' ? r.derived.free2W : r.derived.free4W;
+            const cap = type === '2W' ? r.lane.capacity2W : r.lane.capacity4W;
+            const div = document.createElement('div');
+            div.textContent = `0${idx + 1}. ${r.lane.id} · ${r.lane.name}\n    free: ${free}/${cap} ${type.toLowerCase()} · walk: ${r.lane.walkMins}m (${r.lane.walkDistM}m)\n    conf: ${r.derived.confidenceLabel}\n    `;
+            const a = document.createElement('a');
+            a.href = `https://www.google.com/maps/dir/?api=1&destination=${r.lane.coords[0]},${r.lane.coords[1]}&travelmode=driving`;
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.textContent = 'open in google maps →';
+            div.appendChild(a);
+            div.appendChild(document.createElement('br'));
+            div.appendChild(document.createElement('br'));
+            reply.appendChild(div);
+          });
+        } else if (upper.startsWith('STATUS ')) {
+          const laneId = upper.replace('STATUS ', '').trim();
+          const lane = state.lanes.find(l => l.id === laneId);
+          if (!lane) {
+            reply.textContent = `> lane ${laneId} not found. valid range: SB-01 to SB-08.`;
+            return;
+          }
+          const d = deriveLaneState(lane, now);
+          const div = document.createElement('div');
+          div.textContent = `${lane.id} · ${lane.name}\nstatus: ${d.status.toLowerCase()} · conf: ${d.confidenceLabel}\n2w free: ${d.free2W}/${lane.capacity2W} · 4w free: ${d.free4W}/${lane.capacity4W}\nwalk: ${lane.walkDistM}m (${lane.walkMins}m)\n`;
+          const a = document.createElement('a');
+          a.href = `https://www.google.com/maps/dir/?api=1&destination=${lane.coords[0]},${lane.coords[1]}&travelmode=driving`;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.textContent = 'open in google maps →';
+          div.appendChild(a);
+          reply.appendChild(div);
+        } else {
+          reply.textContent = `> unknown command. try: PARK 2W, PARK 4W, or STATUS SB-01.`;
+        }
+      }
+
+      function saveAndBroadcast() {
+        if (isSyncing) return;
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        if (syncChannel) { try { syncChannel.postMessage({ type: 'state', state }); } catch (e) {} }
+      }
+
+      function loadFromStorage() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.lanes && parsed.lanes.length === 8) return parsed;
+          }
+        } catch (e) {}
+        return null;
+      }
+
+      function handleSyncMessage(newState) {
+        if (!newState || !newState.lanes) return;
+        isSyncing = true;
+        state = newState;
+        renderAll();
+        isSyncing = false;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      function updateI18N() {
+        const t = I18N[currentLang] || I18N.en;
+        document.querySelector('#tab-driver .tab-label').textContent = t.driver;
+        document.querySelector('#tab-attendant .tab-label').textContent = t.attendant;
+        document.querySelector('#tab-nmc .tab-label').textContent = t.nmc;
+        document.getElementById('bot-input').placeholder = t.botPlaceholder;
+        document.querySelector('.bot-footer').textContent = t.botFooter;
+        document.querySelector('[data-filter="all"]').textContent = t.all;
+        document.querySelector('[data-filter="2W"]').textContent = t.twoW;
+        document.querySelector('[data-filter="4W"]').textContent = t.fourW;
+        document.querySelector('[data-filter="open"]').textContent = t.openNow;
+        document.getElementById('btn-live-map').textContent = t.liveMap;
+        document.getElementById('btn-schematic-map').textContent = t.schematic;
+        document.querySelector('.map-note span').textContent = t.noParkingNote;
+        document.querySelector('.transparency-footer').textContent = t.transparency;
+        updateSimClockLabel();
+      }
+
+      function setupListeners() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentTab = btn.dataset.tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+            document.getElementById('pane-' + currentTab).classList.add('active');
+            if (currentTab === 'driver' && map) setTimeout(() => map.invalidateSize(), 100);
+          });
+        });
+
+        document.querySelectorAll('.lang-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            currentLang = btn.dataset.lang;
+            document.querySelectorAll('.lang-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            updateI18N();
+            renderAll();
+          });
+        });
+
+        document.querySelectorAll('.filter-pill[data-filter]').forEach(pill => {
+          pill.addEventListener('click', () => {
+            currentFilter = pill.dataset.filter;
+            document.querySelectorAll('.filter-pill[data-filter]').forEach(p => p.classList.remove('active'));
+            pill.classList.add('active');
+            renderLaneList();
+            updateMapMarkers();
+            renderSchematicColors();
+          });
+        });
+
+        document.getElementById('btn-live-map').addEventListener('click', () => {
+          currentMapMode = 'leaflet';
+          document.getElementById('leaflet-map').style.display = 'block';
+          document.getElementById('schematic-map').classList.remove('active');
+          document.getElementById('btn-live-map').classList.add('active');
+          document.getElementById('btn-schematic-map').classList.remove('active');
+          if (map) setTimeout(() => map.invalidateSize(), 100);
+        });
+
+        document.getElementById('btn-schematic-map').addEventListener('click', () => {
+          currentMapMode = 'schematic';
+          document.getElementById('leaflet-map').style.display = 'none';
+          document.getElementById('schematic-map').classList.add('active');
+          document.getElementById('btn-schematic-map').classList.add('active');
+          document.getElementById('btn-live-map').classList.remove('active');
+          renderSchematicColors();
+        });
+
+        document.querySelectorAll('.quick-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.getElementById('bot-input').value = btn.dataset.cmd;
+            handleBotCommand(btn.dataset.cmd);
+          });
+        });
+
+        document.getElementById('bot-send').addEventListener('click', () => {
+          const val = document.getElementById('bot-input').value;
+          if (val.trim()) handleBotCommand(val);
+        });
+
+        document.getElementById('bot-input').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            const val = e.target.value;
+            if (val.trim()) handleBotCommand(val);
+          }
+        });
+
+        document.getElementById('attendant-zone-select').addEventListener('change', () => {
+          updateAttendantZoneMeta();
+          updateAttendantButtons();
+          renderDwellChips();
+          updateBlockUI();
+          document.getElementById('block-reasons').style.display = 'none';
+        });
+
+        document.querySelectorAll('.status-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const select = document.getElementById('attendant-zone-select');
+            if (select) setManualOverride(select.value, btn.dataset.status);
+          });
+        });
+
+        document.getElementById('btn-clear-override').addEventListener('click', () => {
+          const select = document.getElementById('attendant-zone-select');
+          if (select) clearOverride(select.value);
+        });
+
+        document.getElementById('btn-checkin-2w').addEventListener('click', () => {
+          const select = document.getElementById('attendant-zone-select');
+          if (select) addCheckIn(select.value, '2W');
+        });
+        document.getElementById('btn-checkin-4w').addEventListener('click', () => {
+          const select = document.getElementById('attendant-zone-select');
+          if (select) addCheckIn(select.value, '4W');
+        });
+        document.getElementById('btn-checkout-2w').addEventListener('click', () => {
+          const select = document.getElementById('attendant-zone-select');
+          if (select) removeCheckIn(select.value, '2W');
+        });
+        document.getElementById('btn-checkout-4w').addEventListener('click', () => {
+          const select = document.getElementById('attendant-zone-select');
+          if (select) removeCheckIn(select.value, '4W');
+        });
+
+        document.getElementById('btn-block-gate').addEventListener('click', () => {
+          const select = document.getElementById('attendant-zone-select');
+          if (!select) return;
+          const lane = state.lanes.find(l => l.id === select.value);
+          if (!lane) return;
+          if (lane.gateBlocked) {
+            setGateBlocked(select.value, false, null);
+          } else {
+            const reasons = document.getElementById('block-reasons');
+            reasons.style.display = reasons.style.display === 'none' ? 'flex' : 'none';
+          }
+        });
+
+        document.getElementById('btn-confirm-block').addEventListener('click', () => {
+          const select = document.getElementById('attendant-zone-select');
+          if (!select) return;
+          const selected = document.querySelector('input[name="block-reason"]:checked');
+          if (!selected) { showToast('select a block reason first'); return; }
+          setGateBlocked(select.value, true, selected.value);
+          document.getElementById('block-reasons').style.display = 'none';
+        });
+
+        document.getElementById('btn-time-15').addEventListener('click', () => advanceClock(15));
+        document.getElementById('btn-time-45').addEventListener('click', () => advanceClock(45));
+        document.getElementById('btn-time-reset').addEventListener('click', resetClock);
+
+        document.getElementById('btn-reset').addEventListener('click', resetAll);
+
+        document.getElementById('btn-street-sign').addEventListener('click', () => {
+          document.getElementById('signboard-modal').classList.add('active');
+        });
+        document.getElementById('modal-close').addEventListener('click', () => {
+          document.getElementById('signboard-modal').classList.remove('active');
+        });
+        document.getElementById('signboard-modal').addEventListener('click', (e) => {
+          if (e.target === e.currentTarget) e.currentTarget.classList.remove('active');
+        });
+        document.getElementById('btn-print-sign').addEventListener('click', () => window.print());
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') document.getElementById('signboard-modal').classList.remove('active');
+        });
+      }
+
+      function startPeriodicRefresh() {
+        if (simInterval) clearInterval(simInterval);
+        simInterval = setInterval(() => {
+          renderLaneList();
+          renderDwellChips();
+          renderNMC();
+          updateAttendantButtons();
+          renderSchematicColors();
+          updateMapMarkers();
+          updateSimClockLabel();
+        }, 30000);
+      }
+
+      function init() {
+        const saved = loadFromStorage();
+        if (saved) { state = saved; } else { state = createSeedState(); saveAndBroadcast(); }
+
+        try {
+          syncChannel = new BroadcastChannel(SYNC_CHANNEL);
+          syncChannel.onmessage = (e) => { if (e.data && e.data.type === 'state') handleSyncMessage(e.data.state); };
+        } catch (e) {}
+        window.addEventListener('storage', (e) => {
+          if (e.key === STORAGE_KEY && e.newValue) {
+            try { handleSyncMessage(JSON.parse(e.newValue)); } catch (err) {}
+          }
+        });
+
+        const u = document.querySelector('.sign-url');
+        if (u) u.textContent = DEMO_URL;
+
+        setupListeners();
+        initMap();
+        renderAll();
+        startPeriodicRefresh();
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) renderAll(); });
+      }
+
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+      else init();
+    })();
+  </script>
+</body>
+</html>
